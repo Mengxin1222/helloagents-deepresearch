@@ -1,0 +1,74 @@
+sequenceDiagram
+    autonumber
+    actor User as 用户
+    participant FE as 前端 (Vue3)
+    participant API as FastAPI
+    participant Agent as DeepResearchAgent
+    participant Planner as PlannerAgent
+    participant Search as SearchService
+    participant Summarizer as SummarizerAgent
+    participant Writer as WriterAgent
+    participant Critic as CriticAgent
+    participant LLM as LLM服务
+    participant NoteSvc as NoteTool
+
+    User->>FE: 输入研究主题
+    FE->>API: POST /research/stream
+    API->>Agent: run_stream(topic)
+    Agent->>Planner: plan_todo_list(state)
+    Planner->>LLM: 请求任务拆解
+    LLM-->>Planner: 返回任务列表
+    Planner-->>Agent: List[TodoItem]
+    Agent-->>FE: SSE: todo_list
+
+    loop 每个子任务并行执行
+        Agent->>Search: dispatch_search_with_retry()
+        Search->>Search: DuckDuckGo/Tavily搜索
+        Search-->>Agent: 搜索结果
+        Agent-->>FE: SSE: sources
+
+        Agent->>Summarizer: stream_task_summary()
+        Summarizer->>LLM: 请求内容摘要
+        loop 流式输出
+            LLM-->>Summarizer: chunk
+            Summarizer-->>Agent: chunk
+            Agent-->>FE: SSE: task_summary_chunk
+        end
+        Summarizer-->>Agent: 完整摘要
+        Agent-->>FE: SSE: task_status(completed)
+    end
+
+    opt 动态规划
+        Agent->>Planner: assess_gaps(state)
+        Planner->>LLM: 评估覆盖度
+        LLM-->>Planner: 补充任务
+        Planner-->>Agent: 新任务列表
+        Agent-->>FE: SSE: dynamic_tasks
+        loop 执行补充任务
+            Agent->>Search: 搜索
+            Search-->>Agent: 结果
+            Agent->>Summarizer: 摘要
+            Summarizer->>LLM: 生成摘要
+            LLM-->>Summarizer: 摘要内容
+            Summarizer-->>Agent: 完成
+        end
+    end
+
+    Agent->>Writer: generate_report(state)
+    Writer->>LLM: 请求生成报告
+    LLM-->>Writer: 完整报告
+    Writer-->>Agent: Markdown报告
+    Agent-->>FE: SSE: final_report
+
+    opt 反思评审
+        Agent->>Critic: assess_report(state, report)
+        Critic->>LLM: 质量评审
+        LLM-->>Critic: 评分+空白
+        Critic-->>Agent: 评估结果
+        Agent-->>FE: SSE: reflection
+    end
+
+    Agent->>NoteSvc: 持久化报告
+    NoteSvc-->>Agent: note_id
+    Agent-->>FE: SSE: report_note
+    Agent-->>FE: SSE: done

@@ -1,0 +1,83 @@
+graph TB
+    subgraph Frontend["前端层 (Vue 3 + Vite)"]
+        App["App.vue<br/>主界面组件"]
+        History["HistoryModal.vue<br/>历史记录弹窗"]
+        API["api.ts<br/>API服务层"]
+    end
+
+    subgraph Backend["后端层 (FastAPI)"]
+        subgraph API_Layer["API路由层"]
+            Main["main.py<br/>FastAPI入口"]
+            Health["health<br/>健康检查"]
+            Research["research<br/>同步研究接口"]
+            Stream["research/stream<br/>SSE流式接口"]
+            Probe["probe-local-llms<br/>LLM探测"]
+            Preflight["llm-preflight<br/>预检接口"]
+            HistoryRouter["routers_history.py<br/>历史记录路由"]
+        end
+
+        subgraph Orchestrator["编排层"]
+            Agent["DeepResearchAgent<br/>研究编排器"]
+        end
+
+        subgraph Agents["Agent服务层"]
+            Planner["PlannerAgent<br/>任务规划Agent"]
+            Summarizer["SummarizerAgent<br/>摘要Agent"]
+            Writer["WriterAgent<br/>报告Agent"]
+            Critic["CriticAgent<br/>反思评审Agent"]
+        end
+
+        subgraph Services["基础服务层"]
+            Search["SearchService<br/>搜索调度"]
+            Notes["NoteTool<br/>笔记持久化"]
+            Vector["VectorStore<br/>向量存储"]
+            TextProc["TextProcessing<br/>文本处理"]
+            ToolEvents["ToolCallTracker<br/>工具调用追踪"]
+        end
+
+        subgraph Core["核心基础设施"]
+            Config["Configuration<br/>配置管理"]
+            Models["Models<br/>数据模型"]
+            Prompts["Prompts<br/>提示词模板"]
+            Registry["AgentToolRegistry<br/>工具注册表"]
+            RobustAgent["RobustToolAwareAgent<br/>容错Agent"]
+            Utils["Utils<br/>工具函数"]
+        end
+    end
+
+    subgraph External["外部依赖"]
+        LLM["LLM服务<br/>Ollama/LMStudio"]
+        SearchEngine["搜索引擎<br/>DuckDuckGo/Tavily"]
+        VectorDB["ChromaDB<br/>向量数据库"]
+    end
+
+    Frontend -->|HTTP/SSE| API_Layer
+    App --> API
+    API --> Main
+
+    Main --> Agent
+    Agent --> Planner
+    Agent --> Summarizer
+    Agent --> Writer
+    Agent --> Critic
+
+    Planner -->|调用| RobustAgent
+    Summarizer -->|调用| RobustAgent
+    Writer -->|调用| RobustAgent
+    Critic -->|调用| RobustAgent
+
+    Agent --> Search
+    Agent --> Notes
+    Agent --> Vector
+    Agent --> ToolEvents
+
+    Search --> SearchEngine
+    Vector --> VectorDB
+    RobustAgent --> LLM
+    Registry --> Notes
+
+    Config -.->|配置| Agent
+    Config -.->|配置| Services
+    Models -.->|数据定义| Agents
+    Prompts -.->|提示词| Agents
+    Registry -.->|工具管理| Agent

@@ -1,0 +1,84 @@
+erDiagram
+    RESEARCH_TOPIC ||--o{ TODO_ITEM : "拆分为"
+    TODO_ITEM ||--o{ SEARCH_RESULT : "产生"
+    TODO_ITEM ||--o{ TASK_SUMMARY : "生成"
+    RESEARCH_TOPIC ||--o{ FINAL_REPORT : "生成"
+    RESEARCH_TOPIC ||--|| VECTOR_MEMORY : "可选存储"
+    TODO_ITEM ||--o{ TOOL_CALL : "触发"
+    TODO_ITEM ||--|| NOTE : "持久化到"
+    FINAL_REPORT ||--|| NOTE : "保存为"
+
+    RESEARCH_TOPIC {
+        string topic "研究主题"
+        string status "研究状态"
+        datetime created_at "创建时间"
+        datetime completed_at "完成时间"
+        int loop_count "研究轮次"
+    }
+
+    TODO_ITEM {
+        int id "任务ID"
+        string title "任务标题"
+        string intent "任务意图"
+        string query "搜索查询"
+        string status "任务状态"
+        string stream_token "流式令牌"
+        string section_draft "章节草稿"
+    }
+
+    SEARCH_RESULT {
+        int id "结果ID"
+        string backend "搜索后端"
+        string query "查询词"
+        json results "结果列表"
+        string answer "AI直接答案"
+        text notices "系统通知"
+    }
+
+    TASK_SUMMARY {
+        int task_id "关联任务ID"
+        text summary "摘要内容"
+        text sources_summary "来源摘要"
+        datetime generated_at "生成时间"
+    }
+
+    FINAL_REPORT {
+        int id "报告ID"
+        text content "报告内容"
+        string title "报告标题"
+        int score "质量评分"
+        datetime generated_at "生成时间"
+    }
+
+    NOTE {
+        string note_id "笔记ID"
+        string title "笔记标题"
+        string note_type "笔记类型"
+        text content "笔记内容"
+        json tags "标签列表"
+        string file_path "文件路径"
+    }
+
+    TOOL_CALL {
+        int event_id "事件ID"
+        string agent_name "Agent名称"
+        string tool_name "工具名称"
+        json parameters "调用参数"
+        text result "执行结果"
+        datetime timestamp "调用时间"
+    }
+
+    VECTOR_MEMORY {
+        string doc_id "文档ID"
+        text text "文本内容"
+        json metadata "元数据"
+        vector embedding "向量嵌入"
+        datetime stored_at "存储时间"
+    }
+
+    SSE_EVENT {
+        string type "事件类型"
+        int task_id "关联任务ID"
+        json payload "事件载荷"
+        datetime timestamp "推送时间"
+    }

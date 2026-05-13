@@ -1,0 +1,84 @@
+graph TB
+    subgraph Client["客户端层"]
+        Browser["浏览器"]
+    end
+
+    subgraph Frontend["前端层 (Vue 3 + Vite)"]
+        UI["UI组件层<br/>App.vue / HistoryModal.vue"]
+        State["状态管理<br/>Reactive State"]
+        API_Client["API客户端<br/>api.ts"]
+        SSE_Handler["SSE处理器<br/>EventStream"]
+    end
+
+    subgraph Gateway["网关层 (FastAPI)"]
+        CORS["CORS中间件"]
+        Router["路由分发"]
+        Health["健康检查"]
+    end
+
+    subgraph Core["核心编排层"]
+        Orchestrator["DeepResearchAgent<br/>主编排器"]
+        State_Mgmt["SummaryState<br/>状态管理"]
+        Event_Queue["EventQueue<br/>事件队列"]
+        Semaphore["Semaphore<br/>LLM并发控制"]
+    end
+
+    subgraph AgentLayer["Agent服务层"]
+        Planner["PlannerAgent<br/>任务规划"]
+        Summarizer["SummarizerAgent<br/>内容摘要"]
+        Writer["WriterAgent<br/>报告生成"]
+        Critic["CriticAgent<br/>质量评审"]
+    end
+
+    subgraph ServiceLayer["基础服务层"]
+        SearchSvc["SearchService<br/>搜索调度"]
+        NoteSvc["NoteTool<br/>笔记服务"]
+        VectorSvc["VectorStore<br/>向量存储"]
+        ToolTracker["ToolCallTracker<br/>工具追踪"]
+    end
+
+    subgraph Infra["基础设施层"]
+        Config["Configuration<br/>配置中心"]
+        Registry["AgentToolRegistry<br/>工具注册表"]
+        Prompts["PromptTemplates<br/>提示词模板"]
+        Models["DataModels<br/>数据模型"]
+    end
+
+    subgraph External["外部依赖层"]
+        LLM["LLM Providers<br/>Ollama / LMStudio / Custom"]
+        SearchAPI["Search APIs<br/>DuckDuckGo / Tavily / Perplexity"]
+        VectorDB["ChromaDB<br/>向量数据库"]
+        FileSystem["文件系统<br/>Markdown笔记存储"]
+    end
+
+    Browser -->|HTTP| UI
+    UI --> State
+    State --> API_Client
+    API_Client -->|SSE| SSE_Handler
+    SSE_Handler -->|EventStream| Router
+
+    Router -->|/research/stream| Orchestrator
+    Router -->|/research| Orchestrator
+    Router -->|/probe-local-llms| Health
+
+    Orchestrator -->|调度| AgentLayer
+    Orchestrator -->|管理| State_Mgmt
+    Orchestrator -->|协调| Event_Queue
+    Orchestrator -->|控制| Semaphore
+
+    Planner -->|使用| Registry
+    Summarizer -->|使用| Registry
+    Writer -->|使用| Registry
+    Critic -->|使用| Registry
+
+    Orchestrator -->|调用| ServiceLayer
+    ServiceLayer -->|依赖| Infra
+
+    AgentLayer -->|生成文本| LLM
+    SearchSvc -->|搜索| SearchAPI
+    VectorSvc -->|存储/查询| VectorDB
+    NoteSvc -->|读写| FileSystem
+
+    Config -.->|配置| Core
+    Config -.->|配置| AgentLayer
+    Config -.->|配置| ServiceLayer

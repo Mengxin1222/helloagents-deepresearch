@@ -1,0 +1,57 @@
+flowchart TD
+    Start([开始]) --> Input[用户输入研究主题]
+    Input --> Config[选择配置<br/>搜索引擎 / LLM模型]
+    Config --> Preflight{LLM预检}
+
+    Preflight -->|失败| Error1[显示错误提示]
+    Error1 --> Input
+    Preflight -->|通过| Plan[PlannerAgent规划]
+
+    Plan -->|生成| TodoList[任务列表<br/>3-5个互补子任务]
+    TodoList -->|推送| FE_Todo[前端展示任务列表]
+
+    subgraph Parallel["并行执行阶段"]
+        direction TB
+        Task1[任务1: 搜索+摘要]
+        Task2[任务2: 搜索+摘要]
+        Task3[任务3: 搜索+摘要]
+        TaskN[任务N: 搜索+摘要]
+    end
+
+    TodoList -->|分配| Parallel
+
+    Task1 -->|SSE| FE_Progress[前端实时进度]
+    Task2 -->|SSE| FE_Progress
+    Task3 -->|SSE| FE_Progress
+    TaskN -->|SSE| FE_Progress
+
+    Parallel --> AllDone{所有任务完成?}
+
+    AllDone -->|否| Parallel
+    AllDone -->|是| Dynamic{动态规划<br/>检查覆盖度}
+
+    Dynamic -->|发现空白| AddTasks[补充新任务]
+    AddTasks --> Parallel
+    Dynamic -->|覆盖充分| Report[WriterAgent生成报告]
+
+    Report -->|推送| FE_Report[前端展示报告]
+    Report --> Reflection{反思评审}
+
+    Reflection -->|评分低| AddTasks2[补充研究任务]
+    AddTasks2 --> Parallel
+    Reflection -->|评分合格| Persist[持久化报告]
+
+    Persist --> Note[保存为Markdown笔记]
+    Persist --> Vector[存入向量数据库]
+    Persist -->|推送| FE_Note[前端显示笔记链接]
+
+    Note --> End([结束])
+    Vector --> End
+
+    style Start fill:#e8f5e9
+    style End fill:#ffebee
+    style Parallel fill:#e3f2fd
+    style FE_Progress fill:#fff3e0
+    style FE_Report fill:#f3e5f5
+    style FE_Todo fill:#e0f7fa
+    style FE_Note fill:#e8f5e9

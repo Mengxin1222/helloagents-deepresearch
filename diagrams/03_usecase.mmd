@@ -1,0 +1,76 @@
+graph LR
+    subgraph Actors["参与者"]
+        User["👤 用户"]
+        Admin["🔧 管理员"]
+    end
+
+    subgraph System["深度研究系统"]
+        subgraph UC_Research["研究功能"]
+            UC1["创建研究任务"]
+            UC2["配置研究参数"]
+            UC3["实时查看进度"]
+            UC4["查看任务详情"]
+            UC5["阅读最终报告"]
+            UC6["导出/保存报告"]
+            UC7["查看历史记录"]
+        end
+
+        subgraph UC_Agent["Agent协作"]
+            UC8["自动任务规划"]
+            UC9["多引擎搜索"]
+            UC10["智能摘要生成"]
+            UC11["报告撰写"]
+            UC12["质量反思评审"]
+            UC13["动态任务补充"]
+        end
+
+        subgraph UC_System["系统功能"]
+            UC14["LLM服务探测"]
+            UC15["笔记持久化"]
+            UC16["向量记忆存储"]
+            UC17["工具调用追踪"]
+        end
+    end
+
+    subgraph External["外部系统"]
+        LLM["LLM服务<br/>Ollama/LMStudio"]
+        Search["搜索引擎<br/>DuckDuckGo/Tavily"]
+        Storage["本地存储<br/>Markdown/ChromaDB"]
+    end
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC4
+    User --> UC5
+    User --> UC6
+    User --> UC7
+
+    UC1 --> UC8
+    UC8 --> UC9
+    UC9 --> UC10
+    UC10 --> UC11
+    UC11 --> UC12
+    UC12 --> UC13
+
+    UC1 -.->|调用| LLM
+    UC8 -.->|调用| LLM
+    UC10 -.->|调用| LLM
+    UC11 -.->|调用| LLM
+    UC12 -.->|调用| LLM
+    UC13 -.->|调用| LLM
+
+    UC9 -.->|调用| Search
+    UC15 -.->|写入| Storage
+    UC16 -.->|写入| Storage
+    UC7 -.->|读取| Storage
+
+    Admin --> UC14
+    Admin --> UC2
+
+    UC14 -.->|探测| LLM
+
+    style User fill:#e1f5fe
+    style Admin fill:#fff3e0
+    style System fill:#f3e5f5
+    style External fill:#e8f5e9
